@@ -3,13 +3,12 @@
 #include "user/user.h"
 #include "kernel/fs.h"
 
-// Dosya adını path'ten ayıklayan fonksiyon
+// Function that extracts the file name from the path
 char*
 fmtname(char *path)
 {
   char *p;
 
-  // Son / karakterini bul
   for(p=path+strlen(path); p >= path && *p != '/'; p--)
     ;
   p++;
@@ -17,7 +16,7 @@ fmtname(char *path)
   return p;
 }
 
-// Belirli bir dizinde dosya arayan recursive fonksiyon
+//Recursive function searching for a file in a specific directory
 void
 find(char *path, char *filename)
 {
@@ -26,13 +25,13 @@ find(char *path, char *filename)
   struct dirent de;
   struct stat st;
 
-  // Dosya veya dizini aç
+  // Open the file or directory
   if((fd = open(path, 0)) < 0){
     fprintf(2, "find: cannot open %s\n", path);
     return;
   }
 
-  // Dosya bilgilerini al
+  // Get file information
   if(fstat(fd, &st) < 0){
     fprintf(2, "find: cannot stat %s\n", path);
     close(fd);
@@ -41,49 +40,47 @@ find(char *path, char *filename)
 
   switch(st.type){
   case T_FILE:
-    // Eğer dosya ise, adını kontrol et
+    //If it is a file, check its name
     if(strcmp(fmtname(path), filename) == 0){
       printf("%s\n", path);
     }
     break;
 
   case T_DIR:
-    // Eğer dizin ise, path çok uzun olmasın
+    //If it is a directory, check the path length
     if(strlen(path) + 1 + DIRSIZ + 1 > sizeof buf){
       printf("find: path too long\n");
       break;
     }
     
-    // Buffer'a path'i kopyala
+    // Copy the path to Buffer
     strcpy(buf, path);
     p = buf + strlen(buf);
     *p++ = '/';
     
-    // Dizindeki her entry için
     while(read(fd, &de, sizeof(de)) == sizeof(de)){
       if(de.inum == 0)
         continue;
       
-      // "." ve ".." dizinlerini atla
+      //Skip the “.” and “..”
       if(strcmp(de.name, ".") == 0 || strcmp(de.name, "..") == 0)
         continue;
       
-      // Dosya adını buffer'a ekle
+      // Add the file name to the buffer
       memmove(p, de.name, DIRSIZ);
       p[DIRSIZ] = 0;
       
-      // Dosya bilgilerini al
       if(stat(buf, &st) < 0){
         printf("find: cannot stat %s\n", buf);
         continue;
       }
       
-      // Eğer dosya ise ve isim eşleşiyorsa yazdır
+      //If it is a file and the name matches, print it.
       if(st.type == T_FILE && strcmp(de.name, filename) == 0){
         printf("%s\n", buf);
       }
       
-      // Eğer dizin ise, recursive olarak ara
+      // If it is a directory, search recursively
       if(st.type == T_DIR){
         find(buf, filename);
       }
@@ -95,6 +92,7 @@ find(char *path, char *filename)
 }
 
 int
+//Main function
 main(int argc, char *argv[])
 {
   if(argc != 3){

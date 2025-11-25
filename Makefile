@@ -192,3 +192,12 @@ check-qemu-version:
 		echo "ERROR: Need qemu version >= $(MIN_QEMU_VERSION)"; \
 		exit 1; \
 	fi
+
+tarball-pref:
+	tar -czvf xv6.tar.gz \
+		Makefile \
+		kernel \
+		user \
+		mkfs \
+		README \
+		fs.img
